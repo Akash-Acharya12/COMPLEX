@@ -15,6 +15,8 @@ export function createDemoProfile(): UserProfile {
     id: 'demo-user-svastha',
     name: 'Aarav',
     age: 29,
+    gender: 'male',
+    anatomicalModel: 'male',
     genderOrAppearance: 'neutral',
     avatarTone: 'sand',
     heightCm: 175,
@@ -22,6 +24,7 @@ export function createDemoProfile(): UserProfile {
     activityLevel: 'moderate',
     wellnessGoal: 'balanced_wellness',
     limitations: 'Mild lower-back stiffness after long desk days',
+    language: 'en',
     onboardingComplete: true,
     createdAt: now,
     updatedAt: now,
@@ -35,6 +38,7 @@ export function createDemoEntries(): LifestyleEntry[] {
       id: 'demo-entry-today',
       mode: 'daily',
       date: daysAgoIso(0),
+      source: 'self_reported',
       sleep: {
         durationHours: 6.1,
         quality: 3,
@@ -86,6 +90,7 @@ export function createDemoEntries(): LifestyleEntry[] {
       id: 'demo-entry-1',
       mode: 'daily',
       date: daysAgoIso(1),
+      source: 'self_reported',
       sleep: {
         durationHours: 7.4,
         quality: 4,
@@ -135,6 +140,7 @@ export function createDemoEntries(): LifestyleEntry[] {
       id: 'demo-entry-2',
       mode: 'quick',
       date: daysAgoIso(2),
+      source: 'voice_confirmed',
       hydration: {
         liters: 1.75,
         glasses: 7,
@@ -162,6 +168,7 @@ export function createDemoEntries(): LifestyleEntry[] {
       id: 'demo-entry-3',
       mode: 'daily',
       date: daysAgoIso(3),
+      source: 'self_reported',
       sleep: {
         durationHours: 7.8,
         quality: 5,
@@ -199,6 +206,7 @@ export function createDemoEntries(): LifestyleEntry[] {
       date: daysAgoIso(4),
       periodStart: daysAgoIso(10),
       periodEnd: daysAgoIso(4),
+      source: 'self_reported',
       sleep: {
         durationHours: 6.9,
         quality: 4,

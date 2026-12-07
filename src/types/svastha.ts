@@ -1,10 +1,43 @@
+export type AppLanguage = 'en' | 'kn' | 'hi';
+
+export type DataSourceType =
+  | 'self_reported'
+  | 'voice_confirmed'
+  | 'device_measured'
+  | 'scanned_reviewed'
+  | 'estimated_calculated';
+
 export type BodySystemId =
+  | 'muscular'
+  | 'skeletal'
   | 'neural'
   | 'cardiovascular'
   | 'respiratory'
-  | 'muscular'
-  | 'skeletal'
-  | 'digestive';
+  | 'digestive'
+  | 'urinary';
+
+export type OrganId =
+  | 'brain'
+  | 'spinal_cord'
+  | 'heart'
+  | 'lungs'
+  | 'trachea'
+  | 'liver'
+  | 'stomach'
+  | 'pancreas'
+  | 'spleen'
+  | 'kidneys'
+  | 'small_intestine'
+  | 'large_intestine'
+  | 'urinary_bladder'
+  | 'major_bones'
+  | 'major_muscles'
+  | 'vascular_tree'
+  | 'peripheral_nerves';
+
+export type AnatomyAnimationMode = 'idle' | 'breathing' | 'walking' | 'paused';
+
+export type SystemVisibilityMap = Record<BodySystemId, boolean>;
 
 export type ActivityLevel =
   | 'sedentary'
@@ -21,6 +54,8 @@ export type WellnessGoal =
   | 'stress_recovery'
   | 'reduce_sedentary';
 
+export type GenderIdentity = 'male' | 'female' | 'non_binary' | 'prefer_not_to_say';
+export type AnatomicalModelId = 'male' | 'female' | 'neutral';
 export type AppearancePreference = 'neutral' | 'feminine' | 'masculine';
 export type AvatarTone = 'ivory' | 'sand' | 'slate' | 'bronze';
 
@@ -28,13 +63,16 @@ export interface UserProfile {
   id: string;
   name: string;
   age: number;
-  genderOrAppearance: AppearancePreference;
+  gender: GenderIdentity;
+  anatomicalModel: AnatomicalModelId;
+  genderOrAppearance?: AppearancePreference;
   avatarTone: AvatarTone;
   heightCm: number;
   weightKg: number;
   activityLevel: ActivityLevel;
   wellnessGoal: WellnessGoal;
   limitations?: string;
+  language?: AppLanguage;
   onboardingComplete: boolean;
   createdAt: string;
   updatedAt: string;
@@ -137,6 +175,7 @@ export interface LifestyleEntry {
   date: string; // YYYY-MM-DD (for daily/quick, or end date for weekly)
   periodStart?: string; // YYYY-MM-DD (for weekly)
   periodEnd?: string; // YYYY-MM-DD (for weekly)
+  source?: DataSourceType;
   nutrition?: NutritionLog;
   hydration?: HydrationLog;
   activity?: ActivityLog;
@@ -182,4 +221,5 @@ export interface SvasthaState {
   bmiHistory: BmiRecord[];
   demoMode: boolean;
   supabaseSyncEnabled: boolean;
+  language: AppLanguage;
 }

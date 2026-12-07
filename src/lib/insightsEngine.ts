@@ -1,4 +1,5 @@
 import {
+  AppLanguage,
   BodyInsight,
   BodySystemId,
   ExerciseSuggestion,
@@ -6,11 +7,13 @@ import {
   UserProfile,
 } from '@/types/svastha';
 import { formatEntryPeriod, getEntriesForDate, summarizeDailyEntries } from './healthMath';
+import { localizeInsight, localizeSuggestion } from './i18n/insightsI18n';
 
 export function generateDeterministicInsights(
   profile: UserProfile | null,
   entries: LifestyleEntry[],
-  todayIso: string
+  todayIso: string,
+  language: AppLanguage = 'en'
 ): BodyInsight[] {
   if (entries.length === 0 || !todayIso) return [];
 
@@ -135,21 +138,21 @@ export function generateDeterministicInsights(
       });
     }
 
-    // 3. Hydration check -> Cardiovascular / Muscular / Digestive
+    // 3. Hydration check -> Urinary & Renal Filtration / Digestive
     if (summary.waterLiters !== undefined && summary.waterLiters < 1.8) {
       insights.push({
         id: `insight-low-hydration-${referenceDate}`,
         title: 'Light Hydration Intake',
-        bodySystem: 'digestive',
+        bodySystem: 'urinary',
         granularity: 'daily',
         evidenceType: 'rule_estimate',
         periodLabel,
         severity: 'attention',
         whatReported: `You logged ${summary.waterLiters} L of water${summary.waterGlasses ? ` (${summary.waterGlasses} glasses)` : ''} on ${referenceDate}.`,
         whyItMatters:
-          'Water maintains blood plasma volume, supports nutrient transport in the digestive tract, and enables smooth muscle contraction.',
+          'Water maintains blood plasma volume, supports kidney filtration and electrolyte balance, and enables smooth muscle contraction.',
         possibleEffect:
-          'Sub-optimal fluid intake may contribute to mild afternoon fatigue, headaches, or slower digestive transit.',
+          'Sub-optimal fluid intake may contribute to mild afternoon fatigue, headaches, or more concentrated renal output.',
         suggestion:
           'Keep a 500 mL bottle within reach at your desk and drink one full glass after each meal.',
       });
@@ -275,7 +278,7 @@ export function generateDeterministicInsights(
     }
   }
 
-  return insights;
+  return insights.map((item) => localizeInsight(item, language));
 }
 
 export function getInsightsForSystem(
@@ -288,7 +291,8 @@ export function getInsightsForSystem(
 export function generateExerciseSuggestions(
   profile: UserProfile | null,
   entries: LifestyleEntry[],
-  todayIso: string
+  todayIso: string,
+  language: AppLanguage = 'en'
 ): ExerciseSuggestion[] {
   const limitations = (profile?.limitations ?? '').toLowerCase();
   const hasBackOrJointNote =
@@ -402,5 +406,5 @@ export function generateExerciseSuggestions(
       'This is general wellness movement—not medical rehabilitation. Seek qualified clinical guidance for persistent pain, dizziness, or injury.',
   });
 
-  return suggestions;
+  return suggestions.map((s) => localizeSuggestion(s, language));
 }

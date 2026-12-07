@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useSvastha } from '@/context/SvasthaContext';
 import { BODY_SYSTEMS } from '@/lib/bodySystems';
+import { ORGAN_CATALOG } from '@/lib/anatomyCatalog';
 import {
   formatMinutesAsHours,
   getEntriesForDate,
@@ -27,6 +28,17 @@ import {
   WELLNESS_GOAL_LABELS,
 } from '@/lib/healthMath';
 import { BmiCard } from '@/components/profile/BmiCard';
+import { OrganId } from '@/types/svastha';
+
+const DEFAULT_HOME_VISIBILITY = {
+  muscular: true,
+  skeletal: true,
+  neural: true,
+  cardiovascular: true,
+  respiratory: true,
+  digestive: true,
+  urinary: true,
+};
 
 const HumanTwinCanvas = dynamic(
   () =>
@@ -50,11 +62,19 @@ export function HomeDashboard() {
     state,
     insights,
     selectedSystem,
+    selectedOrgan,
+    setSelectedOrgan,
     setSelectedSystem,
+    anatomicalModel,
     setProfileModalOpen,
     setQuickModalOpen,
     enableDemoMode,
   } = useSvastha();
+
+  const handlePreviewOrganSelect = (organId: OrganId) => {
+    setSelectedOrgan(organId);
+    setSelectedSystem(ORGAN_CATALOG[organId].relatedSystem);
+  };
 
   const todayEntries = todayIso ? getEntriesForDate(state.entries, todayIso) : [];
   const today = summarizeDailyEntries(todayEntries);
@@ -285,8 +305,17 @@ export function HomeDashboard() {
         <div className="lg:col-span-6 flex flex-col">
           <HumanTwinCanvas
             profile={state.profile}
+            anatomicalModel={anatomicalModel}
+            systemVisibility={DEFAULT_HOME_VISIBILITY}
+            splitAnatomy
+            skinOpacity={0.18}
+            selectedOrgan={selectedOrgan}
             selectedSystem={selectedSystem}
-            onSelectSystem={setSelectedSystem}
+            onSelectOrgan={handlePreviewOrganSelect}
+            animationMode="idle"
+            isolateSelected={false}
+            showLabels
+            resetCounter={0}
             userHeartRateBpm={today.heartRateBpm}
             compact
           />
@@ -294,14 +323,16 @@ export function HomeDashboard() {
             <span>
               Inspecting:{' '}
               <strong className="text-[#172D33]">
-                {BODY_SYSTEMS[selectedSystem].name}
+                {selectedOrgan
+                  ? ORGAN_CATALOG[selectedOrgan].name
+                  : BODY_SYSTEMS[selectedSystem].name}
               </strong>
             </span>
             <Link
               href="/body"
               className="font-semibold text-[#172D33] underline decoration-[#C9AD89] underline-offset-4 hover:text-[#648798]"
             >
-              Open Full System Explorer →
+              Open Full Anatomy Explorer →
             </Link>
           </div>
         </div>

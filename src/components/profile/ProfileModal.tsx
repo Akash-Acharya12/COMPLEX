@@ -5,8 +5,9 @@ import { X, ShieldCheck, Trash2, Sparkles } from 'lucide-react';
 import { useSvastha } from '@/context/SvasthaContext';
 import {
   ActivityLevel,
-  AppearancePreference,
+  AnatomicalModelId,
   AvatarTone,
+  GenderIdentity,
   UserProfile,
   WellnessGoal,
 } from '@/types/svastha';
@@ -65,8 +66,12 @@ function ProfileModalBody({
 }) {
   const [name, setName] = useState(existing?.name ?? '');
   const [age, setAge] = useState(String(existing?.age ?? 26));
-  const [genderOrAppearance, setGenderOrAppearance] =
-    useState<AppearancePreference>(existing?.genderOrAppearance ?? 'neutral');
+  const [gender, setGender] = useState<GenderIdentity>(
+    existing?.gender ?? 'prefer_not_to_say'
+  );
+  const [anatomicalModel, setAnatomicalModel] = useState<AnatomicalModelId>(
+    existing?.anatomicalModel ?? 'neutral'
+  );
   const [avatarTone, setAvatarTone] = useState<AvatarTone>(
     existing?.avatarTone ?? 'sand'
   );
@@ -109,7 +114,8 @@ function ProfileModalBody({
     saveProfile({
       name: name.trim(),
       age: parsedAge,
-      genderOrAppearance,
+      gender,
+      anatomicalModel,
       avatarTone,
       heightCm: parsedHeight,
       weightKg: parsedWeight,
@@ -249,33 +255,54 @@ function ProfileModalBody({
             <p className="mt-1 text-[11px] text-[#34464A]">{liveBmi.disclaimer}</p>
           </div>
 
-          {/* Avatar Appearance */}
+          {/* Gender & Separate Anatomical Model Selection */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-[#172D33]">
-                3D Avatar Frame Preference
+                Gender Identity
               </label>
               <select
-                value={genderOrAppearance}
-                onChange={(e) =>
-                  setGenderOrAppearance(e.target.value as AppearancePreference)
-                }
+                value={gender}
+                onChange={(e) => setGender(e.target.value as GenderIdentity)}
                 className="svastha-input mt-1 w-full rounded-xl px-3.5 py-2.5 text-sm"
               >
-                <option value="neutral">Balanced / Neutral Silhouette</option>
-                <option value="feminine">Feminine Proportion Style</option>
-                <option value="masculine">Masculine Proportion Style</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="non_binary">Non-binary</option>
+                <option value="prefer_not_to_say">Prefer not to say</option>
               </select>
               <p className="mt-1 text-[11px] text-[#34464A]">
-                Used only for approximate visual presentation—not exact anatomy.
+                Used respectfully for your profile; does not automatically dictate your 3D
+                model.
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[#172D33]">
-                3D Shell Surface Tone
+                3D Anatomical Model Appearance
               </label>
-              <div className="mt-2 flex items-center gap-2.5">
+              <select
+                value={anatomicalModel}
+                onChange={(e) =>
+                  setAnatomicalModel(e.target.value as AnatomicalModelId)
+                }
+                className="svastha-input mt-1 w-full rounded-xl px-3.5 py-2.5 text-sm"
+              >
+                <option value="male">Male anatomical model</option>
+                <option value="female">Female anatomical model</option>
+                <option value="neutral">Neutral anatomical model</option>
+              </select>
+              <p className="mt-1 text-[11px] text-[#34464A]">
+                Personalized visual approximation only—not a medical scan; internal organs
+                stay undistorted.
+              </p>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-[#172D33]">
+                Outer Surface Tone
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-2.5">
                 {(
                   [
                     { id: 'ivory', label: 'Ivory', hex: '#EDE7DD' },

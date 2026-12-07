@@ -59,7 +59,7 @@ const NUMBER_WORDS: Record<string, number> = {
   half: 0.5,
 };
 
-function normalizeWordsToDigits(input: string): string {
+export function normalizeWordsToDigits(input: string): string {
   let out = input.toLowerCase();
   out = out.replace(/\bforty[- ]five\b/g, '45');
   out = out.replace(/\bthirty[- ]five\b/g, '35');
@@ -117,8 +117,7 @@ export function parseVoiceCommand(rawText: string): ParsedVoiceCommand {
         category: 'hydration',
         extracted: {},
         missingFieldKey: 'hydration_amount',
-        missingFieldPrompt:
-          'I can log your water intake. How many glasses (250 mL each) or litres did you drink?',
+        missingFieldPrompt: 'How much water did you drink?',
       };
     }
 

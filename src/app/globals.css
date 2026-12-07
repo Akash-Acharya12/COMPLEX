@@ -18,8 +18,8 @@
 @theme inline {
   --color-background: var(--sv-ivory);
   --color-foreground: var(--sv-teal);
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: 'Georgia', 'Cambria', 'Times New Roman', serif;
+  --font-sans: 'Inter', 'Segoe UI', 'Noto Sans', 'Noto Sans Kannada', 'Nirmala UI', 'Tunga', 'Noto Sans Devanagari', 'Mangal', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Georgia', 'Cambria', 'Noto Serif', 'Nirmala UI', serif;
   --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -27,7 +27,7 @@ html,
 body {
   background-color: var(--sv-ivory);
   color: var(--sv-teal);
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', 'Segoe UI', 'Noto Sans', 'Noto Sans Kannada', 'Nirmala UI', 'Tunga', 'Noto Sans Devanagari', 'Mangal', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
 }
 

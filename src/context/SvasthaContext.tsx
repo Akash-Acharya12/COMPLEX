@@ -10,11 +10,14 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import {
+  AnatomicalModelId,
+  AppLanguage,
   BodyInsight,
   BodySystemId,
   BmiRecord,
   ExerciseSuggestion,
   LifestyleEntry,
+  OrganId,
   SvasthaState,
   UserProfile,
 } from '@/types/svastha';
@@ -29,8 +32,12 @@ import {
   generateExerciseSuggestions,
 } from '@/lib/insightsEngine';
 import { isSupabaseConfigured, syncStateToSupabase } from '@/lib/supabase';
+import { sanitizeStoredEntries } from '@/lib/validation';
+import { getDictionary } from '@/lib/i18n';
+import { TranslationDictionary } from '@/lib/i18n/types';
 
 const STORAGE_KEY = 'svastha_state_v1';
+const LANG_FALLBACK_KEY = 'svastha_lang_v1';
 
 const DEFAULT_STATE: SvasthaState = {
   profile: null,
@@ -38,12 +45,17 @@ const DEFAULT_STATE: SvasthaState = {
   bmiHistory: [],
   demoMode: false,
   supabaseSyncEnabled: false,
+  language: 'en',
 };
 
 interface SvasthaContextValue {
   hydrated: boolean;
   todayIso: string;
   state: SvasthaState;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => void;
+  t: TranslationDictionary;
+  anomalyNoticeCount: number;
   insights: BodyInsight[];
   aiEnhanced: boolean;
   aiConfigured: boolean;
@@ -51,6 +63,10 @@ interface SvasthaContextValue {
   suggestions: ExerciseSuggestion[];
   selectedSystem: BodySystemId;
   setSelectedSystem: (id: BodySystemId) => void;
+  selectedOrgan: OrganId | null;
+  setSelectedOrgan: (id: OrganId | null) => void;
+  anatomicalModel: AnatomicalModelId;
+  setAnatomicalModelOverride: (id: AnatomicalModelId) => void;
   profileModalOpen: boolean;
   setProfileModalOpen: (open: boolean) => void;
   quickModalOpen: boolean;
@@ -85,7 +101,10 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
   );
   const [storageLoaded, setStorageLoaded] = useState(false);
   const [state, setState] = useState<SvasthaState>(DEFAULT_STATE);
+  const [anomalyNoticeCount, setAnomalyNoticeCount] = useState(0);
   const [selectedSystem, setSelectedSystem] = useState<BodySystemId>('cardiovascular');
+  const [selectedOrgan, setSelectedOrgan] = useState<OrganId | null>('heart');
+  const [modelOverride, setModelOverride] = useState<AnatomicalModelId | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [quickModalOpen, setQuickModalOpen] = useState(false);
 
@@ -102,16 +121,42 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
     Promise.resolve().then(() => {
       if (!active) return;
       try {
+        const savedLang = window.localStorage.getItem(LANG_FALLBACK_KEY) as AppLanguage | null;
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as SvasthaState;
+          const migratedProfile = parsed.profile
+            ? {
+                ...parsed.profile,
+                gender: parsed.profile.gender ?? 'prefer_not_to_say',
+                anatomicalModel:
+                  parsed.profile.anatomicalModel ??
+                  (parsed.profile.genderOrAppearance === 'feminine'
+                    ? 'female'
+                    : parsed.profile.genderOrAppearance === 'masculine'
+                      ? 'male'
+                      : 'neutral'),
+              }
+            : null;
+          const rawEntries = Array.isArray(parsed.entries) ? parsed.entries : [];
+          const { cleaned, removedAnomalyCount } = sanitizeStoredEntries(rawEntries);
+          if (removedAnomalyCount > 0) {
+            setAnomalyNoticeCount(removedAnomalyCount);
+          }
+          const resolvedLang: AppLanguage =
+            parsed.language ??
+            migratedProfile?.language ??
+            (savedLang === 'kn' || savedLang === 'hi' || savedLang === 'en' ? savedLang : 'en');
           setState({
-            profile: parsed.profile ?? null,
-            entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+            profile: migratedProfile,
+            entries: cleaned,
             bmiHistory: Array.isArray(parsed.bmiHistory) ? parsed.bmiHistory : [],
             demoMode: Boolean(parsed.demoMode),
             supabaseSyncEnabled: Boolean(parsed.supabaseSyncEnabled),
+            language: resolvedLang,
           });
+        } else if (savedLang === 'kn' || savedLang === 'hi' || savedLang === 'en') {
+          setState((prev) => ({ ...prev, language: savedLang }));
         }
       } catch {
         // Ignore malformed storage
@@ -124,10 +169,12 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Persist to localStorage + optional Supabase sync
+  // Persist to localStorage + optional Supabase sync + HTML lang attribute
   useEffect(() => {
     if (!storageLoaded) return;
+    document.documentElement.lang = state.language;
     try {
+      window.localStorage.setItem(LANG_FALLBACK_KEY, state.language);
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
@@ -140,8 +187,14 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
   const insightsKey = `${state.profile?.updatedAt ?? 'none'}-${state.entries.length}-${state.entries[0]?.updatedAt ?? '0'}`;
 
   const deterministicInsights = useMemo(
-    () => generateDeterministicInsights(state.profile, state.entries, todayIso),
-    [state.profile, state.entries, todayIso]
+    () =>
+      generateDeterministicInsights(
+        state.profile,
+        state.entries,
+        todayIso,
+        state.language
+      ),
+    [state.profile, state.entries, todayIso, state.language]
   );
 
   const refreshAiInsights = useCallback(async () => {
@@ -180,8 +233,14 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
   const aiEnhanced = Boolean(activeAiMatch && aiConfigured);
 
   const suggestions = useMemo(
-    () => generateExerciseSuggestions(state.profile, state.entries, todayIso),
-    [state.profile, state.entries, todayIso]
+    () =>
+      generateExerciseSuggestions(
+        state.profile,
+        state.entries,
+        todayIso,
+        state.language
+      ),
+    [state.profile, state.entries, todayIso, state.language]
   );
 
   const saveProfile = useCallback(
@@ -190,6 +249,7 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
     ) => {
       const now = new Date().toISOString();
       const todayIso = getTodayIso();
+      setModelOverride(null);
       setState((prev) => {
         const existingId = prev.profile?.id ?? `user-${crypto.randomUUID()}`;
         const nextProfile: UserProfile = {
@@ -272,18 +332,30 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const enableDemoMode = useCallback(() => {
-    setState({
-      profile: createDemoProfile(),
+    setState((prev) => ({
+      profile: { ...createDemoProfile(), language: prev.language },
       entries: createDemoEntries(),
       bmiHistory: createDemoBmiHistory(),
       demoMode: true,
       supabaseSyncEnabled: false,
-    });
+      language: prev.language,
+    }));
+  }, []);
+
+  const setLanguage = useCallback((lang: AppLanguage) => {
+    setState((prev) => ({
+      ...prev,
+      language: lang,
+      profile: prev.profile
+        ? { ...prev.profile, language: lang, updatedAt: new Date().toISOString() }
+        : null,
+    }));
   }, []);
 
   const clearAllData = useCallback(() => {
-    setState(DEFAULT_STATE);
+    setState((prev) => ({ ...DEFAULT_STATE, language: prev.language }));
     setAiInsightsOverride(null);
+    setModelOverride(null);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -295,11 +367,38 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, supabaseSyncEnabled: enabled }));
   }, []);
 
+  const anatomicalModel: AnatomicalModelId =
+    modelOverride ?? state.profile?.anatomicalModel ?? 'neutral';
+
+  const setAnatomicalModelOverride = useCallback(
+    (id: AnatomicalModelId) => {
+      setModelOverride(id);
+      setState((prev) => {
+        if (!prev.profile) return prev;
+        return {
+          ...prev,
+          profile: {
+            ...prev.profile,
+            anatomicalModel: id,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const t = useMemo(() => getDictionary(state.language), [state.language]);
+
   const value = useMemo<SvasthaContextValue>(
     () => ({
       hydrated,
       todayIso,
       state,
+      language: state.language,
+      setLanguage,
+      t,
+      anomalyNoticeCount,
       insights,
       aiEnhanced,
       aiConfigured,
@@ -307,6 +406,10 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
       suggestions,
       selectedSystem,
       setSelectedSystem,
+      selectedOrgan,
+      setSelectedOrgan,
+      anatomicalModel,
+      setAnatomicalModelOverride,
       profileModalOpen,
       setProfileModalOpen,
       quickModalOpen,
@@ -324,12 +427,18 @@ export function SvasthaProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       todayIso,
       state,
+      setLanguage,
+      t,
+      anomalyNoticeCount,
       insights,
       aiEnhanced,
       aiConfigured,
       aiLoading,
       suggestions,
       selectedSystem,
+      selectedOrgan,
+      anatomicalModel,
+      setAnatomicalModelOverride,
       profileModalOpen,
       quickModalOpen,
       saveProfile,
